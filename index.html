@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FluentSaathi - Personal English Speaking Coach</title>
+  <style>
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --blue-light: #e0f2fe;
+      --blue-primary: #0284c7;
+      --blue-dark: #0369a1;
+      --pink-soft: #fce7f3;
+      --pink-accent: #ec4899;
+      --gray-soft: #64748b;
+      --text-dark: #0f172a;
+      --border-color: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: linear-gradient(135deg, #e0f2fe 0%, #f1f5f9 55%, #fce7f3 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 12px; color: var(--text-dark); }
+
+    /* Smooth Fast Loader */
+    #loaderScreen {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #e0f2fe, #fce7f3);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      z-index: 9999; transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #loaderScreen.hide { opacity: 0; visibility: hidden; }
+    .loader-ring {
+      width: 54px; height: 54px; border: 5px solid #bae6fd; border-top-color: #0284c7;
+      border-right-color: #ec4899; border-radius: 50%; animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* App Shell */
+    .app-shell {
+      width: 100%; max-width: 460px; background: var(--bg-card); border-radius: 24px;
+      box-shadow: 0 18px 40px rgba(2, 132, 199, 0.12); overflow: hidden; position: relative;
+      border: 1px solid rgba(255,255,255,0.8); animation: fadeUp 0.5s ease;
+    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Profile Setup Screen */
+    #onboardingScreen { padding: 24px 20px; }
+    .welcome-banner {
+      background: linear-gradient(135deg, #e0f2fe, #fce7f3); padding: 16px; border-radius: 16px;
+      text-align: center; margin-bottom: 18px; border: 1px solid #bae6fd;
+    }
+    .welcome-banner h2 { font-size: 20px; color: var(--blue-dark); }
+    .welcome-banner p { font-size: 13px; color: var(--gray-soft); margin-top: 4px; }
+
+    .form-group { margin-bottom: 15px; }
+    .form-label { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 7px; }
+    .text-input {
+      width: 100%; padding: 11px 14px; border: 1.5px solid #cbd5e1; border-radius: 12px;
+      font-size: 14px; outline: none; transition: 0.2s; background: #f8fafc;
+    }
+    .text-input:focus { border-color: var(--blue-primary); background: #fff; }
+
+    /* Cartoon Avatars Grid */
+    .avatar-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    .avatar-opt {
+      aspect-ratio: 1; border-radius: 14px; border: 2px solid #e2e8f0; background: #f8fafc;
+      display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer;
+      transition: 0.2s;
+    }
+    .avatar-opt.selected { border-color: var(--pink-accent); background: var(--pink-soft); transform: scale(1.06); }
+
+    /* Pills Selection */
+    .pill-group { display: flex; flex-wrap: wrap; gap: 7px; }
+    .pill {
+      padding: 8px 12px; border-radius: 20px; border: 1.5px solid #cbd5e1; background: #f8fafc;
+      font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; transition: 0.2s;
+    }
+    .pill.selected { background: var(--blue-primary); color: #fff; border-color: var(--blue-primary); }
+
+    /* Coach Selector */
+    .coach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .coach-card {
+      border: 2px solid #e2e8f0; border-radius: 14px; padding: 10px; text-align: center;
+      cursor: pointer; background: #f8fafc; transition: 0.2s;
+    }
+    .coach-card.selected { border-color: var(--blue-primary); background: var(--blue-light); }
+
+    .btn-main {
+      width: 100%; padding: 13px; border: none; border-radius: 14px; font-size: 15px; font-weight: 700;
+      background: linear-gradient(135deg, #0284c7, #ec4899); color: white; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.25); transition: 0.2s; margin-top: 6px;
+    }
+    .btn-main:hover { opacity: 0.94; transform: translateY(-1px); }
+
+    /* Main Dashboard Header */
+    #mainApp { display: none; }
+    .top-bar {
+      background: linear-gradient(135deg, #e0f2fe 0%, #f8fafc 60%, #fce7f3 100%);
+      padding: 14px 16px; border-bottom: 1px solid var(--border-color);
+    }
+    .top-row { display: flex; align-items: center; justify-content: space-between; }
+    .menu-btn {
+      width: 38px; height: 38px; border-radius: 11px; border: 1px solid #cbd5e1; background: #fff;
+      font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .user-chip { display: flex; align-items: center; gap: 8px; }
+    .user-avatar-badge {
+      width: 38px; height: 38px; border-radius: 50%; background: var(--pink-soft);
+      border: 2px solid var(--pink-accent); display: flex; align-items: center; justify-content: center; font-size: 20px;
+    }
+    .stats-strip { display: flex; gap: 6px; align-items: center; }
+    .stat-pill {
+      background: #fff; border: 1px solid #e2e8f0; padding: 5px 9px; border-radius: 12px;
+      font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 4px;
+    }
+
+    /* Category Header Tabs */
+    .cat-tabs {
+      display: flex; overflow-x: auto; gap: 6px; padding: 10px 14px; background: #f8fafc;
+      border-bottom: 1px solid var(--border-color); scrollbar-width: none;
+    }
+    .cat-tabs::-webkit-scrollbar { display: none; }
+    .cat-tab {
+      white-space: nowrap; padding: 7px 13px; border-radius: 20px; font-size: 12px; font-weight: 700;
+      background: #fff; border: 1px solid #cbd5e1; color: var(--gray-soft); cursor: pointer; transition: 0.2s;
+    }
+    .cat-tab.active {
+      background: var(--blue-primary); color: #fff; border-color: var(--blue-primary);
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.2);
+    }
+
+    /* Rewards & Performance Bar */
+    .gamify-bar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px 0;
+    }
+    .reward-btn {
+      padding: 9px 10px; border-radius: 12px; border: 1px solid #fbcfe8; background: var(--pink-soft);
+      color: #9d174d; font-size: 12px; font-weight: 700; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; gap: 6px; transition: 0.2s;
+    }
+    .reward-btn.mystery { background: #e0f2fe; border-color: #bae6fd; color: #075985; }
+    .perf-box {
+      margin: 10px 16px 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 9px 12px;
+    }
+    .perf-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 5px; }
+    .progress-track { width: 100%; height: 7px; background: #e2e8f0; border-radius: 10px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 20%; background: linear-gradient(90deg, #0284c7, #ec4899); transition: width 0.4s ease; }
+
+    /* Coach Conversation Area */
+    .coach-stage { padding: 14px 16px 20px; }
+    .coach-header-box {
+      display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, #f0f9ff, #fdf2f8);
+      padding: 12px; border-radius: 16px; border: 1px solid #bae6fd; margin-bottom: 12px;
+    }
+    .coach-avatar-svg { width: 54px; height: 54px; flex-shrink: 0; border-radius: 50%; background: #fff; border: 2px solid #0284c7; overflow: hidden; }
+    .speech-bubble {
+      background: #fff; border: 1.5px solid #cbd5e1; border-radius: 16px; padding: 14px;
+      position: relative; margin-bottom: 12px;
+    }
+    .hindi-prompt { font-size: 16px; font-weight: 700; color: #0f172a; margin: 5px 0 8px; }
+    .hint-text { font-size: 12px; color: var(--gray-soft); }
+
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .btn-sec {
+      padding: 10px; border-radius: 12px; border: 1px solid #cbd5e1; background: #f8fafc;
+      font-size: 13px; font-weight: 600; color: #1e293b; cursor: pointer;
+    }
+    .btn-speak {
+      width: 100%; padding: 14px; border: none; border-radius: 14px; font-size: 15px; font-weight: 700;
+      background: var(--blue-primary); color: #fff; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; gap: 8px; box-shadow: 0 6px 15px rgba(2,132,199,0.25);
+    }
+    .btn-speak.listening { background: var(--pink-accent); animation: pulse 1.1s infinite; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+
+    /* Feedback Card */
+    .feedback-card {
+      margin-top: 12px; border-radius: 14px; padding: 13px; font-size: 13px; line-height: 1.5; display: none;
+    }
+    .fb-good { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
+    .fb-improve { background: #fff1f2; border: 1px solid #fecdd3; color: #881337; }
+
+    /* Left Side Drawer (Settings & Info) */
+    .drawer-backdrop {
+      position: absolute; inset: 0; background: rgba(15, 23, 42, 0.45); display: none; z-index: 50;
+    }
+    .drawer-backdrop.open { display: block; }
+    .left-drawer {
+      position: absolute; top: 0; bottom: 0; left: 0; width: 270px; background: #fff;
+      padding: 20px 16px; box-shadow: 6px 0 25px rgba(0,0,0,0.15); display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .drawer-item {
+      padding: 11px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0;
+      margin-bottom: 9px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Modal Popup for Mystery Box / Daily Reward */
+    .modal-box {
+      position: absolute; inset: 0; background: rgba(15,23,42,0.55); display: none;
+      justify-content: center; align-items: center; padding: 20px; z-index: 60;
+    }
+    .modal-content {
+      background: #fff; border-radius: 20px; padding: 22px; text-align: center; width: 100%; max-width: 320px;
+      border: 2px solid #bae6fd; animation: fadeUp 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Smooth Fast Loader -->
+  <div id="loaderScreen">
+    <div class="loader-ring"></div>
+    <h3 style="margin-top:14px; color:#0369a1;">FluentSaathi</h3>
+    <p style="font-size:12px; color:#64748b; margin-top:3px;">Aapka Personal English Coach taiyar ho raha hai...</p>
+  </div>
+
+  <div class="app-shell">
+    <!-- STEP 1: PROFILE SETUP FORM -->
+    <div id="onboardingScreen">
+      <div class="welcome-banner">
+        <h2>✨ Apni English Journey Shuru Karein</h2>
+        <p>Chhoti si profile banayein taaki aapka AI Coach aapke hisaab se madad kar sake</p>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">1. Aapka Shubh Naam kya hai?</label>
+        <input type="text" id="userNameInput" class="text-input" placeholder="Apna naam likhein (jaise: Aman, Priya...)" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">2. Apna Cool Cartoon Avatar Chunein:</label>
+        <div class="avatar-grid" id="avatarGrid">
+          <div class="avatar-opt selected" data-avatar="🧑‍🎓">🧑‍🎓</div>
+          <div class="avatar-opt" data-avatar="🦸‍♂️">🦸‍♂️</div>
+          <div class="avatar-opt" data-avatar="👩‍💻">👩‍💻</div>
+          <div class="avatar-opt" data-avatar="🦊">🦊</div>
+          <div class="avatar-opt" data-avatar="🐼">🐼</div>
+          <div class="avatar-opt" data-avatar="🚀">🚀</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">3. Abhi aapki English kaisi hai?</label>
+        <div class="pill-group" id="currentLevelGroup">
+          <div class="pill selected" data-val="Beginner">Pehli baar seekh raha hoon</div>
+          <div class="pill" data-val="Basic">Thodi-thodi aati hai</div>
+          <div class="pill" data-val="Intermediate">Bolna aata hai, par atakta hoon</div>
+          <div class="pill" data-val="Advanced">Fluent aur confident banna hai</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">4. Kis level ki English seekhni hai?</label>
+        <div class="pill-group" id="goalGroup">
+          <div class="pill selected" data-val="School">School</div>
+          <div class="pill" data-val="College">College</div>
+          <div class="pill" data-val="Interview">Interview</div>
+          <div class="pill" data-val="Business Clients">Business Clients</div>
+          <div class="pill" data-val="Foreign Clients">Foreign Clients</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">5. Apna Personal Coach Chunein (Jo Hindi se English sikhayega):</label>
+        <div class="coach-grid">
+          <div class="coach-card selected" data-coach="lady" onclick="selectCoach('lady', this)">
+            <div style="font-size:28px;">👩‍🏫</div>
+            <div style="font-size:13px; font-weight:700; color:#be185d;">Riya (Lady Coach)</div>
+            <div style="font-size:11px; color:#64748b;">Polite & Encouraging</div>
+          </div>
+          <div class="coach-card" data-coach="man" onclick="selectCoach('man', this)">
+            <div style="font-size:28px;">👨‍🏫</div>
+            <div style="font-size:13px; font-weight:700; color:#0369a1;">Aarav (Male Coach)</div>
+            <div style="font-size:11px; color:#64748b;">Friendly & Practical</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-main" onclick="startApp()">🚀 Practice Shuru Karein</button>
+    </div>
+
+    <!-- STEP 2: MAIN LEARNING APP -->
+    <div id="mainApp">
+      <!-- Top Header -->
+      <div class="top-bar">
+        <div class="top-row">
+          <div style="display:flex; align-items:center; gap:9px;">
+            <button class="menu-btn" onclick="toggleDrawer(true)" title="Settings & Info">☰</button>
+            <div class="user-chip">
+              <div class="user-avatar-badge" id="hdrAvatar">🧑‍🎓</div>
+              <div>
+                <div style="font-size:14px; font-weight:700;" id="hdrName">Student</div>
+                <div style="font-size:11px; color:#0284c7; font-weight:700;">Level <span id="userLevel">1</span> • <span id="userSkillTag">Basic</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="stats-strip">
+            <div class="stat-pill" style="color:#d97706;">🪙 <span id="coinCount">50</span></div>
+            <div class="stat-pill" style="color:#0284c7;">⭐ <span id="xpCount">0</span> XP</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Level Options -->
+      <div class="cat-tabs" id="catTabs">
+        <div class="cat-tab active" data-cat="School" onclick="changeCategory('School', this)">🏫 School</div>
+        <div class="cat-tab" data-cat="College" onclick="changeCategory('College', this)">🎓 College</div>
+        <div class="cat-tab" data-cat="Interview" onclick="changeCategory('Interview', this)">💼 Interview</div>
+        <div class="cat-tab" data-cat="Business Clients" onclick="changeCategory('Business Clients', this)">🤝 Business Clients</div>
+        <div class="cat-tab" data-cat="Foreign Clients" onclick="changeCategory('Foreign Clients', this)">🌍 Foreign Clients</div>
+      </div>
+
+      <!-- Daily Rewards & Mystery Box -->
+      <div class="gamify-bar">
+        <button class="reward-btn" id="dailyRewardBtn" onclick="claimDailyReward()">🎁 Daily Reward (+30 🪙)</button>
+        <button class="reward-btn mystery" onclick="openMysteryBox()">📦 Mystery Box (40 🪙)</button>
+      </div>
+
+      <!-- Daily Performance Progress -->
+      <div class="perf-box">
+        <div class="perf-top">
+          <span>📊 Aaj ki Performance (<span id="dailyDone">0</span>/5 Sentences)</span>
+          <span id="nextLevelText">Next Level: 100 XP</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="perfFill"></div>
+        </div>
+      </div>
+
+      <!-- Coach Interactive Stage -->
+      <div class="coach-stage">
+        <div class="coach-header-box">
+          <div class="coach-avatar-svg" id="coachVisual"></div>
+          <div>
+            <div style="font-size:14px; font-weight:700; color:#0f172a;" id="coachNameTitle">Coach Riya</div>
+            <div style="font-size:12px; color:#475569;" id="coachGreeting">Main pehle Hindi mein bolungi, aap use English mein bol kar dikhaiye!</div>
+          </div>
+        </div>
+
+        <div class="speech-bubble">
+          <span style="font-size:11px; font-weight:700; background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:6px;" id="catBadge">School Level</span>
+          <div class="hindi-prompt" id="hindiSentence">"Kya main andar aa sakta hoon, Sir?"</div>
+          <div class="hint-text" id="wordHint">💡 Hint words: May, come in</div>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-sec" onclick="speakHindiPrompt()">🔊 Hindi Suno</button>
+          <button class="btn-sec" onclick="hearFluentAnswer()">🐢 Sahi English Suno</button>
+        </div>
+
+        <button class="btn-speak" id="micBtn" onclick="listenUserEnglish()">🎤 Mic Dabao aur English Mein Bolo</button>
+
+        <!-- Coach Analysis & Correction Box -->
+        <div id="feedbackCard" class="feedback-card"></div>
+
+        <button class="btn-sec" style="width:100%; margin-top:10px; background:#e0f2fe; border-color:#bae6fd; color:#0369a1; font-weight:700;" onclick="nextPrompt()">Agla Sentence ➡️</button>
+      </div>
+    </div>
+
+    <!-- LEFT SIDE DRAWER: SETTINGS & INFORMATION -->
+    <div class="drawer-backdrop" id="sideDrawer" onclick="if(event.target===this) toggleDrawer(false)">
+      <div class="left-drawer">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h3 style="color:#0284c7;">⚙️ Settings & Info</h3>
+            <button onclick="toggleDrawer(false)" style="border:none; background:none; font-size:18px; cursor:pointer;">✖</button>
+          </div>
+          <div class="drawer-item" onclick="switchCoachFromDrawer()">🔄 Coach Badlein (Riya ↔ Aarav)</div>
+          <div class="drawer-item" onclick="resetProfile()">👤 Profile Edit / Dobara Banayein</div>
+          <div class="drawer-item" style="background:#f0f9ff; border-color:#bae6fd; cursor:default;">
+            <div style="color:#0369a1; margin-bottom:4px;">ℹ️ App Information</div>
+            <p style="font-size:12px; font-weight:400; color:#475569; line-height:1.4;">
+              <strong>FluentSaathi</strong> khaas Indian learners ke liye banaya gaya hai. Yahan aap bina jhijhak Hindi se English bolne ki practice kar sakte hain, pronunciation sudhar sakte hain, aur rewards ke saath apna level badha sakte hain.
+            </p>
+          </div>
+        </div>
+        <div style="font-size:11px; color:#94a3b8; text-align:center;">Made for Indian Learners 🇮🇳</div>
+      </div>
+    </div>
+
+    <!-- REWARD / MYSTERY BOX MODAL -->
+    <div class="modal-box" id="rewardModal">
+      <div class="modal-content">
+        <div style="font-size:42px; margin-bottom:8px;" id="modalEmoji">🎉</div>
+        <h3 id="modalTitle" style="color:#0369a1; margin-bottom:6px;">Reward Unlocked!</h3>
+        <p id="modalDesc" style="font-size:13px; color:#475569; margin-bottom:14px;">Aapko 30 Coins mile hain!</p>
+        <button class="btn-main" onclick="closeModal()">Shandaar! Aage Badhein</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Smooth Loader Hide
+  window.addEventListener('load', () => {
+    setTimeout(() => document.getElementById('loaderScreen').classList.add('hide'), 550);
+  });
+
+  // State
+  let userState = {
+    name: "Learner",
+    avatar: "🧑‍🎓",
+    skill: "Beginner",
+    category: "School",
+    coach: "lady",
+    coins: 50,
+    xp: 0,
+    level: 1,
+    dailyCount: 0,
+    dailyClaimed: false
+  };
+
+  let promptIndex = 0;
+
+  // Curriculum Database by Category
+  const curriculum = {
+    "School": [
+      { hi: "Kya main andar aa sakta hoon, Sir?", en: "May I come in, Sir?", hint: "Use 'May' instead of 'Can' for respect", tricky: "May (मे)" },
+      { hi: "Mujhe yeh sawaal samajh nahi aaya.", en: "I did not understand this question.", hint: "Understand = Samajhna", tricky: "Question (क्वेश्चन - 'kwes-chun')" },
+      { hi: "Kal meri tabiyat kharab thi isliye main school nahi aaya.", en: "I was unwell yesterday so I could not come to school.", hint: "Unwell = Tabiyat kharab", tricky: "Yesterday (येस्टरडे)" }
+    ],
+    "College": [
+      { hi: "Kya aap mujhe apne notes share kar sakte hain?", en: "Could you please share your notes with me?", hint: "Could you = Polite request", tricky: "Please (प्लीज़)" },
+      { hi: "Main apne presentation ki taiyari kar raha hoon.", en: "I am preparing for my presentation.", hint: "Preparing = Taiyari karna", tricky: "Presentation (प्रेज़ेंटेशन)" },
+      { hi: "Assignment submit karne ki aakhiri tareekh kab hai?", en: "What is the deadline to submit the assignment?", hint: "Deadline = Aakhiri tareekh", tricky: "Assignment (असाइनमेंट - 'g' silent hai)" }
+    ],
+    "Interview": [
+      { hi: "Main ek mehanti aur jaldi seekhne wala insaan hoon.", en: "I am a hardworking and quick learner.", hint: "Quick learner = Jaldi seekhne wala", tricky: "Learner (लर्नर)" },
+      { hi: "Main is company ke saath apna career banana chahta hoon.", en: "I want to build my career with this company.", hint: "Build career = Career banana", tricky: "Career (करियर)" },
+      { hi: "Mujhe is mauke ke liye dhanyavaad.", en: "Thank you for this opportunity.", hint: "Opportunity = Mauka", tricky: "Opportunity (ऑपर्च्युनिटी)" }
+    ],
+    "Business Clients": [
+      { hi: "Hum aapka kaam samay par poora kar denge.", en: "We will complete your work on time.", hint: "On time = Samay par", tricky: "Complete (कम्प्लीट)" },
+      { hi: "Kya hum kal subah ek meeting rakh sakte hain?", en: "Can we schedule a meeting tomorrow morning?", hint: "Schedule = Samay tay karna", tricky: "Schedule (शेड्यूल / स्केड्यूल)" },
+      { hi: "Main aapko aaj shaam tak quotation bhej doonga.", en: "I will send you the quotation by this evening.", hint: "Quotation = Rate list / Estimate", tricky: "Quotation (कोटेशन)" }
+    ],
+    "Foreign Clients": [
+      { hi: "Aapke samay aur bharose ke liye bahut dhanyavaad.", en: "Thank you very much for your time and trust.", hint: "Trust = Bharosa", tricky: "Thank you (थैंक यू)" },
+      { hi: "Kripya mujhe batayein agar aapko koi badlav chahiye.", en: "Please let me know if you need any changes.", hint: "Let me know = Mujhe batayein", tricky: "Changes (चेंजेज़)" },
+      { hi: "Main is project par kaam karne ke liye utsahit hoon.", en: "I am excited to work on this project.", hint: "Excited = Utsahit", tricky: "Excited (एक्साइटेड)" }
+    ]
+  };
+
+  // Onboarding Selections
+  document.querySelectorAll('.avatar-opt').forEach(el => {
+    el.onclick = () => {
+      document.querySelectorAll('.avatar-opt').forEach(a => a.classList.remove('selected'));
+      el.classList.add('selected');
+      userState.avatar = el.dataset.avatar;
+    };
+  });
+
+  document.querySelectorAll('#currentLevelGroup .pill').forEach(el => {
+    el.onclick = () => {
+      document.querySelectorAll('#currentLevelGroup .pill').forEach(p => p.classList.remove('selected'));
+      el.classList.add('selected');
+      userState.skill = el.dataset.val;
+    };
+  });
+
+  document.querySelectorAll('#goalGroup .pill').forEach(el => {
+    el.onclick = () => {
+      document.querySelectorAll('#goalGroup .pill').forEach(p => p.classList.remove('selected'));
+      el.classList.add('selected');
+      userState.category = el.dataset.val;
+    };
+  });
+
+  function selectCoach(type, el) {
+    document.querySelectorAll('.coach-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    userState.coach = type;
+  }
+
+  function startApp() {
+    const nameVal = document.getElementById('userNameInput').value.trim();
+    userState.name = nameVal || "Dost";
+
+    document.getElementById('onboardingScreen').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+
+    // Sync UI
+    document.getElementById('hdrName').innerText = userState.name;
+    document.getElementById('hdrAvatar').innerText = userState.avatar;
+    document.getElementById('userSkillTag').innerText = userState.skill;
+
+    // Activate chosen category tab
+    document.querySelectorAll('.cat-tab').forEach(t => {
+      t.classList.toggle('active', t.dataset.cat === userState.category);
+    });
+
+    renderCoachProfile();
+    loadPrompt();
+  }
+
+  function renderCoachProfile() {
+    const isLady = userState.coach === 'lady';
+    document.getElementById('coachNameTitle').innerText = isLady ? "Coach Riya (Personal Tutor)" : "Coach Aarav (Personal Tutor)";
+    document.getElementById('coachGreeting').innerText = isLady
+      ? `Namaste ${userState.name}! Main pehle Hindi bolungi, aap use English mein translate karke mic mein boliye.`
+      : `Hey ${userState.name}! Main Hindi sentence doonga, aap bina dare English mein bolne ki koshish karein.`;
+
+    // Built-in SVG Avatar for Lady / Man Coach
+    document.getElementById('coachVisual').innerHTML = isLady
+      ? `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#fce7f3"/><circle cx="50" cy="40" r="18" fill="#fdba74"/><path d="M22 92 C22 68, 78 68, 78 92" fill="#ec4899"/><path d="M32 36 C32 16, 68 16, 68 36" fill="#1e293b"/><circle cx="44" cy="39" r="2" fill="#0f172a"/><circle cx="56" cy="39" r="2" fill="#0f172a"/><path d="M45 46 Q50 51 55 46" stroke="#be185d" stroke-width="2" fill="none"/></svg>`
+      : `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#e0f2fe"/><circle cx="50" cy="40" r="18" fill="#fdba74"/><path d="M22 92 C22 68, 78 68, 78 92" fill="#0284c7"/><path d="M33 32 C35 18, 65 18, 67 32" fill="#0f172a"/><circle cx="44" cy="39" r="2" fill="#0f172a"/><circle cx="56" cy="39" r="2" fill="#0f172a"/><path d="M45 46 Q50 50 55 46" stroke="#0369a1" stroke-width="2" fill="none"/></svg>`;
+  }
+
+  function changeCategory(cat, el) {
+    userState.category = cat;
+    promptIndex = 0;
+    document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    loadPrompt();
+  }
+
+  function loadPrompt() {
+    const list = curriculum[userState.category];
+    const item = list[promptIndex % list.length];
+    document.getElementById('catBadge').innerText = userState.category + " Level";
+    document.getElementById('hindiSentence').innerText = `"${item.hi}"`;
+    document.getElementById('wordHint').innerText = `💡 Hint: ${item.hint}`;
+    document.getElementById('feedbackCard').style.display = 'none';
+  }
+
+  // Speech Synthesis (Indian Accent)
+  function speakOut(text, lang = 'en-IN', rate = 0.9) {
+    window.speechSynthesis.cancel();
+    const msg = new SpeechSynthesisUtterance(text);
+    msg.lang = lang;
+    msg.rate = rate;
+    window.speechSynthesis.speak(msg);
+  }
+
+  function speakHindiPrompt() {
+    const item = curriculum[userState.category][promptIndex % curriculum[userState.category].length];
+    speakOut(item.hi, 'hi-IN', 0.95);
+  }
+
+  function hearFluentAnswer() {
+    const item = curriculum[userState.category][promptIndex % curriculum[userState.category].length];
+    speakOut(item.en, 'en-IN', 0.85);
+  }
+
+  // Speech Recognition & Coach Feedback
+  function listenUserEnglish() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert("Mic check ke liye kripya Google Chrome browser ka upyog karein.");
+      return;
+    }
+
+    const rec = new SpeechRec();
+    rec.lang = 'en-IN';
+    rec.interimResults = false;
+
+    const btn = document.getElementById('micBtn');
+    btn.classList.add('listening');
+    btn.innerText = "🎙️ Sun raha hoon... English mein boliye!";
+
+    rec.start();
+
+    rec.onresult = (e) => {
+      const spokenText = e.results[0][0].transcript;
+      analyzeSpeech(spokenText);
+    };
+
+    rec.onerror = () => {
+      const fb = document.getElementById('feedbackCard');
+      fb.style.display = 'block';
+      fb.className = 'feedback-card fb-improve';
+      fb.innerHTML = "⚠️ Aawaz saaf nahi aayi. Mic permission allow karke dobara bolein.";
+    };
+
+    rec.onend = () => {
+      btn.classList.remove('listening');
+      btn.innerText = "🎤 Mic Dabao aur English Mein Bolo";
+    };
+  }
+
+  function analyzeSpeech(spoken) {
+    const item = curriculum[userState.category][promptIndex % curriculum[userState.category].length];
+    const cleanTarget = item.en.toLowerCase().replace(/[.,?]/g, '').split(' ');
+    const cleanSpoken = spoken.toLowerCase().replace(/[.,?]/g, '').split(' ');
+
+    // Find missing or mispronounced words
+    const missingWords = cleanTarget.filter(word => !cleanSpoken.includes(word));
+    const fb = document.getElementById('feedbackCard');
+    fb.style.display = 'block';
+
+    const coachTitle = userState.coach === 'lady' ? 'Riya' : 'Aarav';
+
+    if (missingWords.length === 0) {
+      fb.className = 'feedback-card fb-good';
+      fb.innerHTML = `
+        <strong>🌟 Shabaash ${userState.name}! Bilkul Fluent Bola!</strong><br>
+        <b>Aapne bola:</b> "${spoken}"<br>
+        <b>${coachTitle} ki Tip:</b> Aapka flow aur pronunciation ekdum sahi tha. (+25 XP & +15 🪙)
+      `;
+      addRewards(25, 15);
+      speakOut("Great job! " + item.en, 'en-IN', 0.95);
+    } else {
+      fb.className = 'feedback-card fb-improve';
+      fb.innerHTML = `
+        <strong>👍 Achhi Koshish! Thoda Sudhar Karein:</strong><br>
+        <b>Aapne bola:</b> "${spoken}"<br>
+        <b>Kahan galti hui:</b> Yeh shabd chhoot gaye ya galat bole gaye: <u>${missingWords.join(', ')}</u><br>
+        <b>Sahi Fluent Sentence:</b> "${item.en}"<br>
+        <b>Word Pronunciation:</b> ${item.tricky} (+10 XP)
+      `;
+      addRewards(10, 5);
+      speakOut(item.en, 'en-IN', 0.8);
+    }
+  }
+
+  function addRewards(xpEarned, coinsEarned) {
+    userState.xp += xpEarned;
+    userState.coins += coinsEarned;
+    userState.dailyCount = Math.min(5, userState.dailyCount + 1);
+
+    // Level Up logic every 100 XP
+    userState.level = Math.floor(userState.xp / 100) + 1;
+
+    document.getElementById('xpCount').innerText = userState.xp;
+    document.getElementById('coinCount').innerText = userState.coins;
+    document.getElementById('userLevel').innerText = userState.level;
+    document.getElementById('dailyDone').innerText = userState.dailyCount;
+    document.getElementById('nextLevelText').innerText = `Next Level: ${userState.level * 100} XP`;
+    document.getElementById('perfFill').style.width = `${(userState.dailyCount / 5) * 100}%`;
+  }
+
+  function nextPrompt() {
+    promptIndex++;
+    loadPrompt();
+  }
+
+  // Daily Reward & Mystery Box
+  function claimDailyReward() {
+    if (userState.dailyClaimed) {
+      showModal("⏳", "Aaj ka Reward Mil Chuka Hai!", "Kal phir aayein naye daily coins ke liye.");
+      return;
+    }
+    userState.dailyClaimed = true;
+    userState.coins += 30;
+    document.getElementById('coinCount').innerText = userState.coins;
+    document.getElementById('dailyRewardBtn').innerText = "✅ Daily Claimed";
+    showModal("🎁", "Daily Reward Unlocked!", "Aapko +30 Coins mile hain! Inse aap Mystery Box khol sakte hain.");
+  }
+
+  function openMysteryBox() {
+    if (userState.coins < 40) {
+      showModal("🪙", "Coins Kam Hain!", "Mystery Box kholne ke liye 40 Coins chahiye. Sentences bol kar coins kamayein!");
+      return;
+    }
+    userState.coins -= 40;
+    const prizes = [
+      { emoji: "⚡", title: "Mega XP Boost!", desc: "Aapko +60 Bonus XP mile hain! Aapka level tezi se badhega.", xp: 60, coins: 0 },
+      { emoji: "💎", title: "Jackpot Coins!", desc: "Wah! Mystery Box se +80 Coins nikle hain!", xp: 10, coins: 80 },
+      { emoji: "🏆", title: "Fluency Badge!", desc: "Aapko +40 XP aur +20 Coins ka combo reward mila hai!", xp: 40, coins: 20 }
+    ];
+    const win = prizes[Math.floor(Math.random() * prizes.length)];
+    addRewards(win.xp, win.coins);
+    showModal(win.emoji, win.title, win.desc);
+  }
+
+  function showModal(emoji, title, desc) {
+    document.getElementById('modalEmoji').innerText = emoji;
+    document.getElementById('modalTitle').innerText = title;
+    document.getElementById('modalDesc').innerText = desc;
+    document.getElementById('rewardModal').style.display = 'flex';
+  }
+
+  function closeModal() {
+    document.getElementById('rewardModal').style.display = 'none';
+  }
+
+  // Drawer Controls
+  function toggleDrawer(open) {
+    document.getElementById('sideDrawer').classList.toggle('open', open);
+  }
+
+  function switchCoachFromDrawer() {
+    userState.coach = userState.coach === 'lady' ? 'man' : 'lady';
+    renderCoachProfile();
+    toggleDrawer(false);
+  }
+
+  function resetProfile() {
+    toggleDrawer(false);
+    document.getElementById('mainApp').style.display = 'none';
+    document.getElementById('onboardingScreen').style.display = 'block';
+  }
+</script>
+</body>
+</html>
